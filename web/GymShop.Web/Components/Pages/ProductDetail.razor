@@ -1,6 +1,7 @@
 @page "/products/{slug}"
 @inject ApiClient Api
 
+@* @uxid web/GymShop.Web/Components/Pages/ProductDetail.razor::ProductDetail *@
 <PageTitle>@(product?.Name ?? "Product not found")</PageTitle>
 
 @if (loaded)

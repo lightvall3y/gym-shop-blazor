@@ -1,0 +1,208 @@
+@page "/cart"
+@implements IDisposable
+@inject CartState CartState
+@inject ApiClient Api
+
+<PageTitle>Cart · Gym Shop</PageTitle>
+
+@if (placed is not null)
+{
+    <div class="mx-auto max-w-lg rounded-xl border border-green-200 bg-green-50 p-8 text-center" data-testid="order-confirmation">
+        <h1 class="text-2xl font-extrabold text-green-900">Thank you for your order!</h1>
+        <p class="mt-2">
+            Your order number is <strong data-testid="order-number">@placed.Number</strong>.
+        </p>
+        <p class="mt-1 text-sm text-green-900">
+            Total paid: <span data-testid="order-total">@Format.Eur(placed.Total)</span>. No real payment was taken.
+        </p>
+        <div class="mt-6 flex justify-center gap-3">
+            <a href="/account" class="btn btn-dark" data-testid="view-orders">
+                View my orders
+            </a>
+            <a href="/products" class="btn btn-outline">
+                Keep shopping
+            </a>
+        </div>
+    </div>
+}
+else if (!CartState.Loaded)
+{
+    <p class="py-10 text-center text-zinc-500">Loading your cart…</p>
+}
+else if (CartState.Cart.Items.Count == 0)
+{
+    <div class="py-16 text-center" data-testid="cart-empty">
+        <h1 class="text-2xl font-bold">Your cart is empty</h1>
+        <p class="mt-2 text-zinc-600">Time to find some new gear.</p>
+        <a href="/products" class="btn btn-primary mt-6">
+            Browse products
+        </a>
+    </div>
+}
+else
+{
+    <div>
+        <h1 class="mb-6 text-2xl font-bold">Your cart</h1>
+        <div class="grid gap-8 lg:grid-cols-[1fr_22rem]">
+            <section aria-label="Cart items">
+                <ul class="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white" data-testid="cart-items">
+                    @foreach (var line in CartState.Cart.Items)
+                    {
+                        <li @key="line.VariantId" class="flex items-center gap-4 p-4" data-testid="cart-line" data-variant-id="@line.VariantId">
+                            <img src="/product-image/@line.ProductSlug" alt="" class="h-20 w-20 rounded-md object-cover" />
+                            <div class="flex-1">
+                                <a href="/products/@line.ProductSlug" class="font-semibold hover:underline" data-testid="cart-line-name">
+                                    @line.ProductName
+                                </a>
+                                <p class="text-sm text-zinc-500">
+                                    @line.Color · @line.Size · @Format.Eur(line.UnitPrice)
+                                </p>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <button class="btn btn-outline h-8 w-8 !p-0" @onclick="() => ChangeAsync(line.VariantId, line.Quantity - 1)" aria-label="@($"Decrease quantity of {line.ProductName}")" data-testid="qty-decrease">
+                                        −
+                                    </button>
+                                    <span class="w-6 text-center" data-testid="cart-line-qty">
+                                        @line.Quantity
+                                    </span>
+                                    <button class="btn btn-outline h-8 w-8 !p-0" @onclick="() => ChangeAsync(line.VariantId, line.Quantity + 1)" aria-label="@($"Increase quantity of {line.ProductName}")" data-testid="qty-increase">
+                                        +
+                                    </button>
+                                    <button class="ml-3 text-sm text-red-700 hover:underline" @onclick="() => ChangeAsync(line.VariantId, 0)" data-testid="remove-line">
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="font-bold" data-testid="cart-line-total">
+                                @Format.Eur(line.LineTotal)
+                            </p>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <aside class="space-y-4">
+                <div class="rounded-lg border border-zinc-200 bg-white p-4" data-testid="cart-summary">
+                    <dl class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <dt>Subtotal</dt>
+                            <dd data-testid="cart-subtotal">@Format.Eur(CartState.Cart.Subtotal)</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt>Shipping</dt>
+                            <dd data-testid="cart-shipping">@(CartState.Cart.Shipping == 0 ? "Free" : Format.Eur(CartState.Cart.Shipping))</dd>
+                        </div>
+                        <div class="flex justify-between border-t border-zinc-200 pt-2 text-base font-bold">
+                            <dt>Total</dt>
+                            <dd data-testid="cart-total">@Format.Eur(CartState.Cart.Total)</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                @if (!string.IsNullOrEmpty(error))
+                {
+                    <p role="alert" class="rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="cart-error">
+                        @error
+                    </p>
+                }
+
+                @if (!IsSignedIn)
+                {
+                    <div class="rounded-lg border border-zinc-200 bg-white p-4 text-sm" data-testid="checkout-login-prompt">
+                        <p class="mb-3">Log in or create an account to check out. Your cart will be kept.</p>
+                        <a href="/account?next=/cart" class="btn btn-primary w-full" data-testid="checkout-login">
+                            Log in to check out
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <form @onsubmit="CheckoutAsync" @onsubmit:preventDefault class="space-y-3 rounded-lg border border-zinc-200 bg-white p-4" data-testid="checkout-form">
+                        <h2 class="font-bold">Shipping details</h2>
+                        <div>
+                            <label for="ship-name" class="label">Full name</label>
+                            <input id="ship-name" class="input" @bind="form.Name" @bind:event="oninput" required data-testid="shipping-name" />
+                        </div>
+                        <div>
+                            <label for="ship-address" class="label">Address</label>
+                            <input id="ship-address" class="input" @bind="form.Address" @bind:event="oninput" required data-testid="shipping-address" />
+                        </div>
+                        <div>
+                            <label for="ship-city" class="label">City</label>
+                            <input id="ship-city" class="input" @bind="form.City" @bind:event="oninput" required data-testid="shipping-city" />
+                        </div>
+                        <div>
+                            <label for="ship-postalCode" class="label">Postal code</label>
+                            <input id="ship-postalCode" class="input" @bind="form.PostalCode" @bind:event="oninput" required data-testid="shipping-postalCode" />
+                        </div>
+                        <div>
+                            <label for="ship-country" class="label">Country</label>
+                            <input id="ship-country" class="input" @bind="form.Country" @bind:event="oninput" required data-testid="shipping-country" />
+                        </div>
+                        <p class="text-xs text-zinc-500">Demo store: no payment is taken.</p>
+                        <button type="submit" disabled="@submitting" class="btn btn-primary w-full py-3" data-testid="checkout-submit">
+                            @(submitting ? "Placing order…" : $"Place order · {Format.Eur(CartState.Cart.Total)}")
+                        </button>
+                    </form>
+                }
+            </aside>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private string? error;
+    private Order? placed;
+    private bool submitting;
+    private bool IsSignedIn;
+    private readonly ShippingForm form = new();
+
+    protected override void OnInitialized() => CartState.Changed += OnCartChanged;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        IsSignedIn = user.Identity?.IsAuthenticated == true;
+        // Pre-fill the name from the account once; the user's own typing takes over from here.
+        if (IsSignedIn) form.Name = user.Identity!.Name ?? "";
+    }
+
+    // Needs JS interop (localStorage for guests), so it can only run after the first render.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await CartState.EnsureLoadedAsync();
+    }
+
+    private async Task ChangeAsync(Guid variantId, int quantity)
+    {
+        error = await CartState.SetQuantityAsync(variantId, quantity);
+    }
+
+    private async Task CheckoutAsync()
+    {
+        error = null;
+        submitting = true;
+        try
+        {
+            placed = await Api.PlaceOrderAsync(new Shipping(form.Name, form.Address, form.City, form.PostalCode, form.Country));
+            await CartState.RefreshAsync();
+        }
+        catch (ApiException e) { error = e.Message; }
+        catch { error = "Checkout failed."; }
+        finally { submitting = false; }
+    }
+
+    private void OnCartChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => CartState.Changed -= OnCartChanged;
+
+    private sealed class ShippingForm
+    {
+        public string Name { get; set; } = "";
+        public string Address { get; set; } = "";
+        public string City { get; set; } = "";
+        public string PostalCode { get; set; } = "";
+        public string Country { get; set; } = "";
+    }
+}

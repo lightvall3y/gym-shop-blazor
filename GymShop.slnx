@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="backend/src/GymShop.Api/GymShop.Api.csproj" />
+    <Project Path="web/GymShop.Web/GymShop.Web.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,59 @@
+@page "/"
+@inject ApiClient Api
+
+<PageTitle>Gym Shop &#8211; gym clothes &amp; shoes</PageTitle>
+
+<div class="space-y-12">
+    <section class="overflow-hidden rounded-2xl bg-zinc-900 px-6 py-14 text-white sm:px-12" data-testid="hero">
+        <p class="text-sm font-semibold uppercase tracking-widest text-brand">New season</p>
+        <h1 class="mt-2 max-w-xl text-4xl font-extrabold leading-tight sm:text-5xl">Gear that keeps up with your training.</h1>
+        <p class="mt-4 max-w-lg text-zinc-300">Clothes, shoes and accessories for lifting, running and everything in between. Free shipping over €100.</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+            <a href="/products" class="btn btn-primary" data-testid="hero-shop-all">
+                Shop all
+            </a>
+            <a href="/products?category=shoes" class="btn btn-outline" data-testid="hero-shop-shoes">
+                Shop shoes
+            </a>
+        </div>
+    </section>
+
+    <section aria-labelledby="categories-heading">
+        <h2 id="categories-heading" class="mb-4 text-xl font-bold">
+            Shop by category
+        </h2>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            @foreach (var c in categories)
+            {
+                <a @key="c.Slug" href="@($"/products?category={c.Slug}")" class="rounded-lg border border-zinc-200 bg-white p-5 text-center font-semibold hover:border-brand hover:text-brand" data-testid="@($"category-tile-{c.Slug}")">
+                    @c.Name
+                </a>
+            }
+        </div>
+    </section>
+
+    <section aria-labelledby="featured-heading">
+        <h2 id="featured-heading" class="mb-4 text-xl font-bold">
+            Featured
+        </h2>
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-4" data-testid="featured-products">
+            @foreach (var p in featured.Items)
+            {
+                <ProductCard @key="p.Slug" Product="p" />
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private Paged<ProductSummary> featured = new([], 0, 1, 8);
+    private List<Category> categories = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var featuredTask = Api.GetProductsAsync("featured=true&pageSize=8");
+        var categoriesTask = Api.GetCategoriesAsync();
+        featured = await featuredTask;
+        categories = await categoriesTask;
+    }
+}

@@ -1,0 +1,218 @@
+@page "/account"
+@attribute [ExcludeFromInteractiveRouting]
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Account · Gym Shop</PageTitle>
+
+@*
+    Static server-side rendering (no circuit): login, register, logout and cancel are plain form posts, so the auth cookie
+    can be set on a real HTTP response. The tabs are links (?mode=register) instead of client-side state.
+*@
+@if (!IsSignedIn)
+{
+    <div class="mx-auto max-w-md">
+        <div class="mb-4 flex rounded-md bg-zinc-200 p-1" role="tablist">
+            <a href="@TabHref("login")" role="tab" aria-selected="@(Mode == "login")" class="@TabClass("login")" data-testid="tab-login">Log in</a>
+            <a href="@TabHref("register")" role="tab" aria-selected="@(Mode == "register")" class="@TabClass("register")" data-testid="tab-register">Create account</a>
+        </div>
+
+        @if (Mode == "login")
+        {
+            <EditForm Model="LoginForm!" FormName="login" OnSubmit="LoginAsync" class="space-y-4 rounded-xl border border-zinc-200 bg-white p-6" data-testid="login-form">
+                <h1 class="text-xl font-bold">Welcome back</h1>
+                <div>
+                    <label for="email" class="label">Email</label>
+                    <InputText id="email" type="email" @bind-Value="LoginForm!.Email" class="input" required autocomplete="email" data-testid="auth-email" />
+                </div>
+                <div>
+                    <label for="password" class="label">Password</label>
+                    <InputText id="password" type="password" @bind-Value="LoginForm!.Password" class="input" required autocomplete="current-password" data-testid="auth-password" />
+                </div>
+                @if (error is not null)
+                {
+                    <p role="alert" class="rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="auth-error">@error</p>
+                }
+                <button type="submit" class="btn btn-primary w-full py-3" data-testid="auth-submit">Log in</button>
+                <p class="text-center text-xs text-zinc-500">Demo account: demo@gymshop.test / Demo123!</p>
+            </EditForm>
+        }
+        else
+        {
+            <EditForm Model="RegisterForm!" FormName="register" OnSubmit="RegisterAsync" class="space-y-4 rounded-xl border border-zinc-200 bg-white p-6" data-testid="register-form">
+                <h1 class="text-xl font-bold">Create your account</h1>
+                <div>
+                    <label for="name" class="label">Full name</label>
+                    <InputText id="name" @bind-Value="RegisterForm!.DisplayName" class="input" required autocomplete="name" data-testid="register-name" />
+                </div>
+                <div>
+                    <label for="email" class="label">Email</label>
+                    <InputText id="email" type="email" @bind-Value="RegisterForm!.Email" class="input" required autocomplete="email" data-testid="auth-email" />
+                </div>
+                <div>
+                    <label for="password" class="label">Password</label>
+                    <InputText id="password" type="password" @bind-Value="RegisterForm!.Password" class="input" required autocomplete="new-password" data-testid="auth-password" />
+                    <p class="mt-1 text-xs text-zinc-500">At least 8 characters, with an upper-case letter, a lower-case letter and a digit.</p>
+                </div>
+                @if (error is not null)
+                {
+                    <p role="alert" class="rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="auth-error">@error</p>
+                }
+                <button type="submit" class="btn btn-primary w-full py-3" data-testid="auth-submit">Create account</button>
+            </EditForm>
+        }
+    </div>
+}
+else
+{
+    <div class="space-y-8">
+        <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-6">
+            <div>
+                <h1 class="text-2xl font-bold" data-testid="account-name">@DisplayName</h1>
+                <p class="text-zinc-600" data-testid="account-email">@Email</p>
+            </div>
+            <form method="post" @onsubmit="LogoutAsync" @formname="logout">
+                <AntiforgeryToken />
+                <button type="submit" class="btn btn-outline" data-testid="logout">Log out</button>
+            </form>
+        </section>
+
+        <section aria-labelledby="orders-heading">
+            <h2 id="orders-heading" class="mb-3 text-xl font-bold">Order history</h2>
+            @if (error is not null)
+            {
+                <p role="alert" class="mb-3 rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="orders-error">@error</p>
+            }
+            @if (orders is null)
+            {
+                @* the orders failed to load; the error above says why *@
+            }
+            else if (orders.Count == 0)
+            {
+                <div class="rounded-lg border border-dashed border-zinc-300 p-10 text-center text-zinc-500" data-testid="no-orders">
+                    You haven't placed any orders yet.
+                    <a href="/products" class="font-semibold text-brand underline">Start shopping</a>
+                </div>
+            }
+            else
+            {
+                <ul class="space-y-4" data-testid="orders-list">
+                    @foreach (var o in orders)
+                    {
+                        <li class="rounded-lg border border-zinc-200 bg-white p-4" data-testid="order" data-order-number="@o.Number">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="font-bold" data-testid="order-number">@o.Number</p>
+                                <span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold" data-testid="order-status">@o.Status</span>
+                            </div>
+                            <p class="text-sm text-zinc-500">
+                                Placed @o.CreatedAt.ToUniversalTime().ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) · @Format.Eur(o.Total)
+                                @if (!string.IsNullOrEmpty(o.TrackingNumber))
+                                {
+                                    <text> · Tracking: <span data-testid="order-tracking">@o.TrackingNumber</span></text>
+                                }
+                            </p>
+                            <ul class="mt-2 text-sm">
+                                @foreach (var i in o.Items)
+                                {
+                                    <li>@i.Quantity × @i.ProductName (@i.Color, @i.Size)</li>
+                                }
+                            </ul>
+                            @if (o.Status == "Placed")
+                            {
+                                var id = o.Id;
+                                <form method="post" @onsubmit="() => CancelAsync(id)" @formname="@($"cancel-{o.Number}")">
+                                    <AntiforgeryToken />
+                                    <button type="submit" class="btn btn-outline mt-3" data-testid="cancel-order">Cancel order</button>
+                                </form>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    [SupplyParameterFromQuery] private string? Next { get; set; }
+    [SupplyParameterFromQuery(Name = "mode")] private string? ModeParam { get; set; }
+
+    [SupplyParameterFromForm(FormName = "login")] private LoginModel? LoginForm { get; set; }
+    [SupplyParameterFromForm(FormName = "register")] private RegisterModel? RegisterForm { get; set; }
+
+    private string Mode => ModeParam == "register" ? "register" : "login";
+    private bool IsSignedIn;
+    private string DisplayName = "", Email = "";
+    private List<Order>? orders;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        LoginForm ??= new();
+        RegisterForm ??= new();
+        var user = (await AuthState).User;
+        IsSignedIn = user.Identity?.IsAuthenticated == true;
+        if (!IsSignedIn) return;
+        DisplayName = user.Identity!.Name ?? "";
+        Email = user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
+        await LoadOrdersAsync();
+    }
+
+    private async Task LoadOrdersAsync()
+    {
+        try { orders = await Api.GetOrdersAsync(); }
+        catch (ApiException e) { error = e.Message; }
+        catch { error = "Could not load orders."; }
+    }
+
+    private async Task LoginAsync()
+    {
+        try
+        {
+            var result = await Api.LoginAsync(LoginForm!.Email, LoginForm.Password);
+            await AuthCookie.SignInAsync(HttpContext, result);
+            Nav.NavigateTo(SafeNext(), forceLoad: true);
+        }
+        catch (ApiException e) { error = e.Message; }
+        catch { error = "Something went wrong."; }
+    }
+
+    private async Task RegisterAsync()
+    {
+        try
+        {
+            var result = await Api.RegisterAsync(RegisterForm!.DisplayName, RegisterForm.Email, RegisterForm.Password);
+            await AuthCookie.SignInAsync(HttpContext, result);
+            Nav.NavigateTo(SafeNext(), forceLoad: true);
+        }
+        catch (ApiException e) { error = e.Message; }
+        catch { error = "Something went wrong."; }
+    }
+
+    private async Task LogoutAsync()
+    {
+        await AuthCookie.SignOutAsync(HttpContext);
+        Nav.NavigateTo("/account", forceLoad: true);
+    }
+
+    private async Task CancelAsync(Guid id)
+    {
+        error = null;
+        try { await Api.CancelOrderAsync(id); }
+        catch (ApiException e) { error = e.Message; }
+        catch { error = "Could not cancel the order."; }
+        await LoadOrdersAsync();
+    }
+
+    // Only follow same-site relative redirects.
+    private string SafeNext() => Next is { } n && n.StartsWith('/') && !n.StartsWith("//") ? n : "/account";
+
+    private string TabHref(string mode) => "/account?" + (mode == "register" ? "mode=register" : "") + (Next is null ? "" : $"{(mode == "register" ? "&" : "")}next={Uri.EscapeDataString(Next)}");
+    private string TabClass(string mode) => $"flex-1 rounded px-3 py-2 text-center text-sm font-semibold {(Mode == mode ? "bg-white shadow" : "text-zinc-600")}";
+
+    public class LoginModel { public string Email { get; set; } = ""; public string Password { get; set; } = ""; }
+    public class RegisterModel { public string DisplayName { get; set; } = ""; public string Email { get; set; } = ""; public string Password { get; set; } = ""; }
+}

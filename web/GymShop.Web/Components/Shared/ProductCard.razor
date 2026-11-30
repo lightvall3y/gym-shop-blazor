@@ -1,0 +1,26 @@
+<a href="@($"/products/{Product.Slug}")" class="group overflow-hidden rounded-lg border border-zinc-200 bg-white transition-shadow hover:shadow-md" data-testid="product-card" data-product-slug="@Product.Slug">
+    <div class="relative aspect-square overflow-hidden bg-zinc-100">
+        <img src="@($"/product-image/{Product.Slug}")" alt="@Product.Name" class="h-full w-full object-cover transition-transform group-hover:scale-105" />
+        @if (!Product.InStock)
+        {
+            <span class="absolute left-2 top-2 rounded bg-zinc-900 px-2 py-1 text-xs font-semibold text-white" data-testid="sold-out-badge">
+                Sold out
+            </span>
+        }
+    </div>
+    <div class="p-3">
+        <p class="text-xs uppercase tracking-wide text-zinc-500">
+            @Product.Brand · @Product.Category
+        </p>
+        <h3 class="mt-0.5 font-semibold leading-tight" data-testid="product-name">
+            @Product.Name
+        </h3>
+        <p class="mt-1 font-bold" data-testid="product-price">
+            @Format.Eur(Product.Price)
+        </p>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public ProductSummary Product { get; set; } = default!;
+}

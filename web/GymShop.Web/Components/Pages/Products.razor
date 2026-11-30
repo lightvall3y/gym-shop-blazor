@@ -1,0 +1,174 @@
+@page "/products"
+@inject ApiClient Api
+
+<PageTitle>Shop · Gym Shop</PageTitle>
+
+<div class="grid gap-8 md:grid-cols-[14rem_1fr]">
+    <aside>
+        <form method="get" action="/products" class="space-y-4" data-testid="filters">
+            <div>
+                <label for="q" class="label">
+                    Search
+                </label>
+                <input id="q" name="q" value="@Q" placeholder="e.g. leggings" class="input" data-testid="filter-search" />
+            </div>
+            <div>
+                <label for="category" class="label">
+                    Category
+                </label>
+                <select id="category" name="category" class="input" data-testid="filter-category">
+                    <option value="" selected="@string.IsNullOrEmpty(CategorySlug)">All</option>
+                    @foreach (var c in categories)
+                    {
+                        <option @key="c.Slug" value="@c.Slug" selected="@(CategorySlug == c.Slug)">
+                            @c.Name
+                        </option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="size" class="label">
+                    Size
+                </label>
+                <select id="size" name="size" class="input" data-testid="filter-size">
+                    <option value="" selected="@string.IsNullOrEmpty(Size)">Any</option>
+                    @foreach (var s in Sizes)
+                    {
+                        <option @key="s" value="@s" selected="@(Size == s)">
+                            @s
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label for="minPrice" class="label">
+                        Min €
+                    </label>
+                    <input id="minPrice" name="minPrice" type="number" min="0" value="@MinPrice" class="input" data-testid="filter-min-price" />
+                </div>
+                <div>
+                    <label for="maxPrice" class="label">
+                        Max €
+                    </label>
+                    <input id="maxPrice" name="maxPrice" type="number" min="0" value="@MaxPrice" class="input" data-testid="filter-max-price" />
+                </div>
+            </div>
+            <div>
+                <label for="sort" class="label">
+                    Sort by
+                </label>
+                <select id="sort" name="sort" class="input" data-testid="filter-sort">
+                    <option value="" selected="@string.IsNullOrEmpty(Sort)">Name</option>
+                    <option value="price_asc" selected="@(Sort == "price_asc")">Price: low to high</option>
+                    <option value="price_desc" selected="@(Sort == "price_desc")">Price: high to low</option>
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-dark flex-1" data-testid="filter-apply">
+                    Apply
+                </button>
+                <a href="/products" class="btn btn-outline" data-testid="filter-clear">
+                    Clear
+                </a>
+            </div>
+        </form>
+    </aside>
+
+    <section>
+        <h1 class="mb-1 text-2xl font-bold">@Heading</h1>
+        <p class="mb-4 text-sm text-zinc-500" data-testid="result-count">
+            @result.Total @(result.Total == 1 ? "product" : "products")
+        </p>
+
+        @if (result.Items.Count == 0)
+        {
+            <p class="rounded-lg border border-dashed border-zinc-300 p-10 text-center text-zinc-500" data-testid="no-results">
+                No products match your filters.
+            </p>
+        }
+        else
+        {
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-3" data-testid="product-grid">
+                @foreach (var p in result.Items)
+                {
+                    <ProductCard @key="p.Slug" Product="p" />
+                }
+            </div>
+        }
+
+        @if (TotalPages > 1)
+        {
+            <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Pagination" data-testid="pagination">
+                @if (CurrentPage > 1)
+                {
+                    <a href="@PageHref(CurrentPage - 1)" class="btn btn-outline" data-testid="page-prev">
+                        Previous
+                    </a>
+                }
+                <span class="text-sm text-zinc-600">
+                    Page @CurrentPage of @TotalPages
+                </span>
+                @if (CurrentPage < TotalPages)
+                {
+                    <a href="@PageHref(CurrentPage + 1)" class="btn btn-outline" data-testid="page-next">
+                        Next
+                    </a>
+                }
+            </nav>
+        }
+    </section>
+</div>
+
+@code {
+    // The URL names stay lowercase (q, category, size, minPrice, maxPrice, sort, page). The property is CategorySlug
+    // rather than Category because Category is also the name of the model type used in this file.
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] public string? CategorySlug { get; set; }
+    [SupplyParameterFromQuery(Name = "size")] public string? Size { get; set; }
+    [SupplyParameterFromQuery(Name = "minPrice")] public string? MinPrice { get; set; }
+    [SupplyParameterFromQuery(Name = "maxPrice")] public string? MaxPrice { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")] public string? Sort { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] public int? Page { get; set; }
+
+    private static readonly string[] Sizes = ["S", "M", "L", "XL", "40", "41", "42", "43", "44", "45", "46"];
+
+    private Paged<ProductSummary> result = new([], 0, 1, 12);
+    private List<Category> categories = [];
+
+    private int CurrentPage => Math.Max(Page ?? 1, 1);
+    private int TotalPages => Math.Max((int)Math.Ceiling((double)result.Total / result.PageSize), 1);
+
+    private string Heading =>
+        string.IsNullOrEmpty(CategorySlug)
+            ? "All products"
+            : (categories.FirstOrDefault(c => c.Slug == CategorySlug)?.Name ?? "Shop");
+
+    // Only the filters that have a value, encoded as key=value pairs, in the same order as the React page.
+    private List<string> FilterParts()
+    {
+        var filters = new (string Key, string? Value)[]
+        {
+            ("q", Q), ("category", CategorySlug), ("size", Size), ("minPrice", MinPrice), ("maxPrice", MaxPrice), ("sort", Sort),
+        };
+        return filters
+            .Where(f => !string.IsNullOrEmpty(f.Value))
+            .Select(f => $"{f.Key}={Uri.EscapeDataString(f.Value!)}")
+            .ToList();
+    }
+
+    private string PageHref(int page)
+    {
+        var parts = FilterParts();
+        parts.Add($"page={page}");
+        return "/products?" + string.Join("&", parts);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var parts = new List<string> { "pageSize=12", $"page={CurrentPage}" };
+        parts.AddRange(FilterParts());
+        result = await Api.GetProductsAsync(string.Join("&", parts));
+        categories = await Api.GetCategoriesAsync();
+    }
+}

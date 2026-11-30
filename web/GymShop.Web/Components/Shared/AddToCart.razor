@@ -1,0 +1,140 @@
+@inject CartState CartState
+
+@if (AllSoldOut)
+{
+    <p class="rounded-md bg-zinc-100 p-4 font-semibold" data-testid="product-sold-out">
+        This product is sold out.
+    </p>
+}
+else
+{
+    <div class="space-y-5">
+        @if (_colors.Count > 1)
+        {
+            <fieldset>
+                <legend class="label">Colour: @_color</legend>
+                <div class="flex gap-2">
+                    @foreach (var c in _colors)
+                    {
+                        <button @key="c"
+                                type="button"
+                                @onclick="() => SelectColor(c)"
+                                aria-pressed="@(c == _color ? "true" : "false")"
+                                class="btn @(c == _color ? "btn-dark" : "btn-outline")"
+                                data-testid="@($"color-{c.ToLowerInvariant()}")">@c</button>
+                    }
+                </div>
+            </fieldset>
+        }
+
+        <fieldset>
+            <legend class="label">Size@(Selected is not null ? $": {Selected.Size}" : "")</legend>
+            <div class="flex flex-wrap gap-2">
+                @foreach (var v in Variants)
+                {
+                    <button @key="v.Id"
+                            type="button"
+                            disabled="@(v.Stock == 0)"
+                            @onclick="() => SelectSize(v.Size)"
+                            aria-pressed="@(v.Size == _size ? "true" : "false")"
+                            title="@(v.Stock == 0 ? "Sold out" : null)"
+                            class="btn min-w-12 @(v.Size == _size ? "btn-dark" : "btn-outline") @(v.Stock == 0 ? "line-through" : "")"
+                            data-testid="@SizeTestId(v.Size)">@v.Size</button>
+                }
+            </div>
+            @if (Selected is { Stock: <= 3 } s)
+            {
+                <p class="mt-2 text-sm font-medium text-orange-700" data-testid="low-stock">
+                    Only @s.Stock left!
+                </p>
+            }
+        </fieldset>
+
+        <div class="flex items-end gap-3">
+            <div>
+                <label for="qty" class="label">Quantity</label>
+                <select id="qty" @bind="_quantity" class="input w-20" data-testid="quantity">
+                    @foreach (var n in Enumerable.Range(1, MaxQuantity))
+                    {
+                        <option value="@n">@n</option>
+                    }
+                </select>
+            </div>
+            <button type="button" @onclick="OnAddAsync" disabled="@_busy" class="btn btn-primary flex-1 py-3" data-testid="add-to-cart">@(_busy ? "Adding…" : "Add to cart")</button>
+        </div>
+
+        @if (_feedback is { } fb)
+        {
+            <p role="status" class="rounded-md p-3 text-sm @(fb.Ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800")" data-testid="add-to-cart-feedback">
+                @fb.Text
+                @if (fb.Ok)
+                {
+                    <a href="/cart" class="font-semibold underline" data-testid="go-to-cart">View cart</a>
+                }
+            </p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ProductDetail Product { get; set; } = default!;
+
+    private sealed record Feedback(bool Ok, string Text);
+
+    private ProductDetail? _loadedFor;
+    private List<string> _colors = [];
+    private string? _color;
+    private string? _size;
+    private int _quantity = 1;
+    private Feedback? _feedback;
+    private bool _busy;
+
+    private bool AllSoldOut => Product.Variants.All(v => v.Stock == 0);
+    private List<Variant> Variants => Product.Variants.Where(v => v.Color == _color).ToList();
+    private Variant? Selected => Variants.FirstOrDefault(v => v.Size == _size);
+    private int MaxQuantity => Math.Min(Selected is { Stock: > 0 } s ? s.Stock : 10, 10);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_loadedFor, Product)) return;
+        _loadedFor = Product;
+        _colors = Product.Variants.Select(v => v.Color).Distinct().ToList();
+        if (_color is null || !_colors.Contains(_color)) _color = _colors.FirstOrDefault();
+    }
+
+    private void SelectColor(string color)
+    {
+        _color = color;
+        _size = null;
+    }
+
+    private void SelectSize(string size)
+    {
+        _size = size;
+        _quantity = 1;
+        _feedback = null;
+    }
+
+    private async Task OnAddAsync()
+    {
+        var selected = Selected;
+        if (selected is null)
+        {
+            _feedback = new Feedback(false, "Please select a size.");
+            return;
+        }
+
+        _busy = true;
+        StateHasChanged();
+        string? error = await CartState.AddAsync(selected.Id, _quantity);
+        _busy = false;
+
+        _feedback = error is null
+            ? new Feedback(true, $"Added {_quantity} × {Product.Name} ({_color}, {selected.Size}) to your cart.")
+            : new Feedback(false, error);
+    }
+
+    // Port of v.size.toLowerCase().replace(/\s/g, "-")
+    private static string SizeTestId(string size) =>
+        "size-" + System.Text.RegularExpressions.Regex.Replace(size.ToLowerInvariant(), @"\s", "-");
+}

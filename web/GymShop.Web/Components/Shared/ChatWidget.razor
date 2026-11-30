@@ -1,0 +1,167 @@
+@inject ApiClient Api
+@inject IJSRuntime JS
+
+@if (!_open)
+{
+    <button @onclick="Open" class="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-semibold text-white shadow-lg hover:bg-brand-dark" aria-label="Open support chat" data-testid="chat-toggle"><span aria-hidden="true">💬</span> Support</button>
+}
+else
+{
+    <section role="dialog" aria-label="Support chat" class="fixed bottom-5 right-5 z-40 flex h-[32rem] max-h-[calc(100vh-2.5rem)] w-96 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl" data-testid="chat-panel">
+        <header class="flex items-center justify-between bg-zinc-900 px-4 py-3 text-white">
+            <div>
+                <p class="font-semibold">Gia · Support</p>
+                <p class="text-xs text-zinc-400">AI assistant</p>
+            </div>
+            <button @onclick="Close" class="rounded p-1 hover:bg-zinc-800" aria-label="Close support chat" data-testid="chat-close">✕</button>
+        </header>
+
+        <div class="flex-1 space-y-3 overflow-y-auto p-4 text-sm" data-testid="chat-messages" aria-live="polite">
+            <div class="max-w-[85%] rounded-lg bg-zinc-100 px-3 py-2" data-testid="chat-greeting">Hi! I'm Gia, Gym Shop's support assistant. I can help with orders, sizing, stock and returns.</div>
+            @if (_messages.Count == 0)
+            {
+                <div class="flex flex-wrap gap-2">
+                    @foreach (var s in Suggestions)
+                    {
+                        <button @key="s" @onclick="() => SendAsync(s)" class="rounded-full border border-zinc-300 px-3 py-1 text-xs hover:bg-zinc-100" data-testid="chat-suggestion">@s</button>
+                    }
+                </div>
+            }
+            @foreach (var m in _messages)
+            {
+                if (m.Role == "user")
+                {
+                    <div @key="m.Id" class="ml-auto max-w-[85%] whitespace-pre-wrap rounded-lg bg-brand px-3 py-2 text-white" data-testid="chat-message-user">@m.Text</div>
+                }
+                else
+                {
+                    <div @key="m.Id" class="max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 @(m.Failed ? "bg-red-50 text-red-800" : "bg-zinc-100")" data-testid="chat-message-assistant" data-streaming="@(_busy && m.Id == _messages[_messages.Count - 1].Id ? "true" : "false")">@if (string.IsNullOrEmpty(m.Text)) { <span class="text-zinc-400">…</span> } else { @m.Text }</div>
+                }
+            }
+            @if (_status is not null)
+            {
+                <p class="text-xs italic text-zinc-500" data-testid="chat-status">@_status</p>
+            }
+            <div @ref="_bottom"></div>
+        </div>
+
+        <form class="flex gap-2 border-t border-zinc-200 p-3" @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
+            <input @bind="_input" @bind:event="oninput" placeholder="Ask about orders, sizing, returns…" class="input" maxlength="2000" aria-label="Message" data-testid="chat-input" />
+            <button type="submit" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))" class="btn btn-primary" data-testid="chat-send">Send</button>
+        </form>
+    </section>
+}
+
+@code {
+    private static readonly Dictionary<string, string> ToolLabels = new()
+    {
+        ["search_products"] = "Searching the catalog…",
+        ["check_stock"] = "Checking stock…",
+        ["get_return_policy"] = "Reading the returns policy…",
+        ["list_my_orders"] = "Looking up your orders…",
+        ["get_order_status"] = "Checking your order…",
+    };
+
+    private static readonly string[] Suggestions =
+    [
+        "Where is my order?",
+        "What is your return policy?",
+        "Is the Velocity Runner in size 43?",
+    ];
+
+    private sealed class Msg
+    {
+        public int Id { get; init; }
+        public string Role { get; init; } = "";
+        public string Text { get; set; } = "";
+        public bool Failed { get; set; }
+    }
+
+    private readonly List<Msg> _messages = [];
+    private string _input = "";
+    private bool _busy;
+    private bool _open;
+    private string? _status;
+    private Guid? _sessionId;
+    private int _nextId = 1;
+    private bool _scrollPending;
+    private ElementReference _bottom;
+
+    private void Open()
+    {
+        _open = true;
+        _scrollPending = true;
+    }
+
+    private void Close() => _open = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_open && _scrollPending)
+        {
+            _scrollPending = false;
+            await JS.InvokeVoidAsync("gymshop.scrollIntoView", _bottom);
+        }
+    }
+
+    private Task SubmitAsync() => SendAsync(_input);
+
+    private async Task SendAsync(string text)
+    {
+        var message = text.Trim();
+        if (message.Length == 0 || _busy) return;
+
+        _input = "";
+        _busy = true;
+        var assistant = new Msg { Id = _nextId + 1, Role = "assistant" };
+        _messages.Add(new Msg { Id = _nextId, Role = "user", Text = message });
+        _messages.Add(assistant);
+        _nextId += 2;
+        _scrollPending = true;
+
+        try
+        {
+            await foreach (var evt in Api.ChatAsync(_sessionId, message))
+            {
+                if (evt.Type == "session" && evt.SessionId is { } sid)
+                {
+                    _sessionId = sid;
+                }
+                else if (evt.Type == "text")
+                {
+                    _status = null;
+                    assistant.Text += evt.Text ?? "";
+                }
+                else if (evt.Type == "tool")
+                {
+                    _status = ToolLabels.TryGetValue(evt.Text ?? "", out var label) ? label : "Working on it…";
+                }
+                else if (evt.Type == "error")
+                {
+                    if (assistant.Text.Length == 0) assistant.Text = evt.Text ?? "Something went wrong.";
+                    assistant.Failed = true;
+                }
+
+                _scrollPending = true;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (ApiException e)
+        {
+            assistant.Text = e.Message;
+            assistant.Failed = true;
+        }
+        catch (Exception)
+        {
+            if (assistant.Text.Length == 0) assistant.Text = "Sorry, I couldn't reach the server.";
+            assistant.Failed = true;
+        }
+        finally
+        {
+            _status = null;
+            _busy = false;
+            _scrollPending = true;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

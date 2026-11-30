@@ -1,0 +1,42 @@
+@implements IDisposable
+@inject CartState CartState
+
+<header class="sticky top-0 z-30 bg-zinc-900 text-white">
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <a href="/" class="text-xl font-extrabold tracking-tight" data-testid="nav-home">
+            GYM<span class="text-brand">SHOP</span>
+        </a>
+        <nav class="flex items-center gap-1 text-sm font-medium" aria-label="Main">
+            <a href="/products" class="rounded-md px-3 py-2 hover:bg-zinc-800" data-testid="nav-products">Shop</a>
+            <a href="/products?category=shoes" class="hidden rounded-md px-3 py-2 hover:bg-zinc-800 sm:block" data-testid="nav-shoes">Shoes</a>
+            <a href="/account" class="rounded-md px-3 py-2 hover:bg-zinc-800" data-testid="nav-account">@AccountLabel</a>
+            <a href="/cart" class="relative rounded-md px-3 py-2 hover:bg-zinc-800" data-testid="nav-cart" aria-label="@($"Cart, {CartState.Cart.ItemCount} items")">
+                Cart
+                <span class="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-bold" data-testid="cart-count">@CartState.Cart.ItemCount</span>
+            </a>
+        </nav>
+    </div>
+</header>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private string AccountLabel = "Account";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState).User;
+        AccountLabel = user.Identity?.IsAuthenticated == true ? (user.Identity.Name ?? "").Split(' ')[0] : "Log in";
+        CartState.Changed += OnCartChanged;
+    }
+
+    // The header is always on screen, so it triggers the one-time cart load (JS interop is only safe after first render).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await CartState.EnsureLoadedAsync();
+    }
+
+    private void OnCartChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => CartState.Changed -= OnCartChanged;
+}

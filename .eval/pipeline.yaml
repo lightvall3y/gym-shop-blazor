@@ -1,0 +1,14 @@
+stack: unknown
+packageManager: none
+commit: 22df595d6b870f77952756d16a24925ff83dcf18
+verifiedAt: 2026-11-30T12:59:25.395Z
+commands:
+  install: null
+  build: null
+  analyze: null
+  test: null
+status:
+  install: none
+  build: none
+  analyze: none
+  test: none

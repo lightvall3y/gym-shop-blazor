@@ -2,24 +2,12 @@
 
 Conventions backed by **≥2** real, verbatim code examples. Anything with fewer is omitted below.
 
-## Group API routes by domain in static endpoint classes and expose route registration through Map* extension methods.
-
-- `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
-
-  ```
-  public static class AdminEndpoints
-  ```
+## Organize backend HTTP endpoints by domain and expose route mapping through endpoint-focused extension methods.
 
 - `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
 
   ```
   public static void MapAdmin(this IEndpointRouteBuilder app)
-  ```
-
-- `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
-
-  ```
-  public static class AuthEndpoints
   ```
 
 - `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
@@ -31,16 +19,16 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
 - `backend/src/GymShop.Api/Endpoints/CatalogEndpoints.cs`:
 
   ```
-  public static class CatalogEndpoints
-  ```
-
-- `backend/src/GymShop.Api/Endpoints/CatalogEndpoints.cs`:
-
-  ```
   public static void MapCatalog(this IEndpointRouteBuilder app)
   ```
 
-## Use records for compact data-transfer and event-shaped types.
+- `backend/src/GymShop.Api/Endpoints/OrderEndpoints.cs`:
+
+  ```
+  public static void MapOrders(this IEndpointRouteBuilder app)
+  ```
+
+## Represent API and chat contracts with typed C# records.
 
 - `backend/src/GymShop.Api/Chat/ChatService.cs`:
 
@@ -60,12 +48,50 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public record AuthResponse(string Token, UserDto User);
   ```
 
-## Represent fixed domain values and identifiers as named constants rather than scattering literals.
+## Use EF Core DbContext and DbSet declarations for persistence, and keep schema evolution represented through migrations.
 
-- `backend/src/GymShop.Api/Endpoints/CartEndpoints.cs`:
+- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
 
   ```
-  private const int MaxPerLine = 10;
+  public class AppDbContext(DbContextOptions<AppDbContext> options)
+  ```
+
+- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
+
+  ```
+  public DbSet<Category> Categories => Set<Category>();
+  ```
+
+- `backend/src/GymShop.Api/Data/Migrations/20261127124616_InitialCreate.cs`:
+
+  ```
+  public partial class InitialCreate : Migration
+  ```
+
+- `backend/src/GymShop.Api/Data/Migrations/20261127133957_AddFeatureFlags.cs`:
+
+  ```
+  public partial class AddFeatureFlags : Migration
+  ```
+
+## Centralize shared policies and feature-flag identifiers in named static classes and constants.
+
+- `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
+
+  ```
+  public static class StorePolicy
+  ```
+
+- `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
+
+  ```
+  public const string Returns =
+  ```
+
+- `backend/src/GymShop.Api/Services/BugFlags.cs`:
+
+  ```
+  public static class Bug
   ```
 
 - `backend/src/GymShop.Api/Services/BugFlags.cs`:
@@ -74,19 +100,7 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public const string CartTotalWrong = "cart_total_wrong";
   ```
 
-- `backend/src/GymShop.Api/Services/PricingService.cs`:
-
-  ```
-  public const decimal FreeShippingThreshold = 100m;
-  ```
-
-- `backend/src/GymShop.Api/Services/TokenService.cs`:
-
-  ```
-  public const string Issuer = "gymshop-api";
-  ```
-
-## Use primary constructors to declare dependencies on services and configuration where appropriate.
+## Pass service dependencies through constructor parameters, including primary-constructor parameters where used.
 
 - `backend/src/GymShop.Api/Chat/ChatService.cs`:
 

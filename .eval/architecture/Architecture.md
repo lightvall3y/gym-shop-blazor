@@ -1,15 +1,15 @@
 # Architecture
 
-Gym Shop is a .NET store application with an ASP.NET Core API, a Blazor web frontend, and Playwright end-to-end tests. The API handles identity, catalog, cart, orders, bug flags, and AI customer support; it persists data with EF Core and PostgreSQL and connects to Anthropic for chat. The web app calls the API, while test and utility scripts exercise the store and provide an Anthropic-compatible mock.
+Gym Shop is organized around an ASP.NET Core minimal API backend, a Blazor Interactive Server storefront, and supporting test and developer-tooling modules. The backend owns catalog, identity, cart, order, administration, persistence, and AI chat behavior. The web app calls the backend over HTTP and presents a streaming support-chat interface. Playwright tests exercise end-to-end flows across the application, while Node.js scripts provide API smoke checks and a mock Anthropic Messages API for offline chat testing.
 
 ## Modules
 
 | module | summary | AI |
 | --- | --- | --- |
-| `backend/src` | ASP.NET Core minimal API for store operations, authentication, PostgreSQL persistence, deliberate bug toggles, and Anthropic-powered support chat. | [AI] |
-| `web/GymShop.Web` | Blazor storefront for browsing, cart and account workflows, checkout, and the streaming support chat interface. | [AI] |
-| `e2e` | Playwright tests for storefront workflows, bug-flag behavior, and AI chatbot interactions. | [AI] |
-| `scripts` | Node.js utilities for API smoke testing and a deterministic mock of the Anthropic Messages API. | [AI] |
+| `backend/src` | ASP.NET Core minimal API providing store services, EF Core persistence, authentication, administration, and Claude-powered chat. | [AI] |
+| `web/GymShop.Web` | Blazor Interactive Server storefront that uses the backend API for shopping flows and streaming support chat. | [AI] |
+| `e2e` | Playwright tests covering core shopping journeys, bug-flag behavior, and AI chat interactions. | [AI] |
+| `scripts` | Node.js utilities for API smoke testing and locally mocking the Anthropic streaming and tool-calling API. | [AI] |
 
 ## Module dependencies
 
@@ -18,7 +18,6 @@ graph LR
   m1["web/GymShop.Web"] --> m0["backend/src"]
   m2["e2e"] --> m1["web/GymShop.Web"]
   m2["e2e"] --> m0["backend/src"]
-  m2["e2e"] --> m3["scripts"]
   m3["scripts"] --> m0["backend/src"]
 ```
 

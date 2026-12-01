@@ -1,15 +1,15 @@
 # Architecture
 
-Gym Shop is organized around an ASP.NET Core minimal API backend, a Blazor Interactive Server storefront, and supporting test and developer-tooling modules. The backend owns catalog, identity, cart, order, administration, persistence, and AI chat behavior. The web app calls the backend over HTTP and presents a streaming support-chat interface. Playwright tests exercise end-to-end flows across the application, while Node.js scripts provide API smoke checks and a mock Anthropic Messages API for offline chat testing.
+GymShop is a storefront system with a Blazor web application backed by an ASP.NET Core REST and SSE API. The backend manages authentication, catalog, cart pricing, orders, bug flags, and Gia chatbot sessions, using EF Core with PostgreSQL and the Anthropic Messages API. Playwright end-to-end tests and Node.js utility scripts verify store workflows and provide an offline mock for chatbot testing.
 
 ## Modules
 
 | module | summary | AI |
 | --- | --- | --- |
-| `backend/src` | ASP.NET Core minimal API providing store services, EF Core persistence, authentication, administration, and Claude-powered chat. | [AI] |
-| `web/GymShop.Web` | Blazor Interactive Server storefront that uses the backend API for shopping flows and streaming support chat. | [AI] |
-| `e2e` | Playwright tests covering core shopping journeys, bug-flag behavior, and AI chat interactions. | [AI] |
-| `scripts` | Node.js utilities for API smoke testing and locally mocking the Anthropic streaming and tool-calling API. | [AI] |
+| `backend/src` | ASP.NET Core API providing store, admin, authentication, and streaming Gia chatbot services, backed by EF Core and PostgreSQL. | [AI] |
+| `web/GymShop.Web` | Blazor Interactive Server storefront handling browsing, accounts, cart and orders, and the Gia chat interface. | [AI] |
+| `e2e` | Playwright end-to-end suites validating store workflows, deliberate bug flags, and chatbot behavior. | [AI] |
+| `scripts` | Node.js utilities for backend HTTP smoke testing and mocking Anthropic's streaming Messages API. | [AI] |
 
 ## Module dependencies
 

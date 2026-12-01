@@ -2,12 +2,24 @@
 
 Conventions backed by **≥2** real, verbatim code examples. Anything with fewer is omitted below.
 
-## Organize backend HTTP endpoints by domain and expose route mapping through endpoint-focused extension methods.
+## Group API routes by feature in static endpoint classes and expose route registration through Map extension methods.
+
+- `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
+
+  ```
+  public static class AdminEndpoints
+  ```
 
 - `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
 
   ```
   public static void MapAdmin(this IEndpointRouteBuilder app)
+  ```
+
+- `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
+
+  ```
+  public static class AuthEndpoints
   ```
 
 - `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
@@ -19,7 +31,19 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
 - `backend/src/GymShop.Api/Endpoints/CatalogEndpoints.cs`:
 
   ```
+  public static class CatalogEndpoints
+  ```
+
+- `backend/src/GymShop.Api/Endpoints/CatalogEndpoints.cs`:
+
+  ```
   public static void MapCatalog(this IEndpointRouteBuilder app)
+  ```
+
+- `backend/src/GymShop.Api/Endpoints/OrderEndpoints.cs`:
+
+  ```
+  public static class OrderEndpoints
   ```
 
 - `backend/src/GymShop.Api/Endpoints/OrderEndpoints.cs`:
@@ -28,7 +52,7 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public static void MapOrders(this IEndpointRouteBuilder app)
   ```
 
-## Represent API and chat contracts with typed C# records.
+## Represent lightweight transport and event data with C# records.
 
 - `backend/src/GymShop.Api/Chat/ChatService.cs`:
 
@@ -48,33 +72,7 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public record AuthResponse(string Token, UserDto User);
   ```
 
-## Use EF Core DbContext and DbSet declarations for persistence, and keep schema evolution represented through migrations.
-
-- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
-
-  ```
-  public class AppDbContext(DbContextOptions<AppDbContext> options)
-  ```
-
-- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
-
-  ```
-  public DbSet<Category> Categories => Set<Category>();
-  ```
-
-- `backend/src/GymShop.Api/Data/Migrations/20261127124616_InitialCreate.cs`:
-
-  ```
-  public partial class InitialCreate : Migration
-  ```
-
-- `backend/src/GymShop.Api/Data/Migrations/20261127133957_AddFeatureFlags.cs`:
-
-  ```
-  public partial class AddFeatureFlags : Migration
-  ```
-
-## Centralize shared policies and feature-flag identifiers in named static classes and constants.
+## Keep shared policy text and named feature-flag values in static classes as constants.
 
 - `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
 
@@ -98,24 +96,4 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
 
   ```
   public const string CartTotalWrong = "cart_total_wrong";
-  ```
-
-## Pass service dependencies through constructor parameters, including primary-constructor parameters where used.
-
-- `backend/src/GymShop.Api/Chat/ChatService.cs`:
-
-  ```
-  public class ChatService(
-  ```
-
-- `backend/src/GymShop.Api/Services/PricingService.cs`:
-
-  ```
-  public class PricingService(AppDbContext db, BugFlags flags)
-  ```
-
-- `backend/src/GymShop.Api/Services/TokenService.cs`:
-
-  ```
-  public class TokenService(IConfiguration config)
   ```

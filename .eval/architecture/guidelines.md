@@ -2,7 +2,7 @@
 
 Conventions backed by **≥2** real, verbatim code examples. Anything with fewer is omitted below.
 
-## Group backend routes into static endpoint classes and expose route registration through Map extension methods.
+## Group API routes by domain in static endpoint classes and expose route registration through Map* extension methods.
 
 - `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
 
@@ -40,7 +40,7 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public static void MapCatalog(this IEndpointRouteBuilder app)
   ```
 
-## Represent lightweight transport and event data with C# records.
+## Use records for compact data-transfer and event-shaped types.
 
 - `backend/src/GymShop.Api/Chat/ChatService.cs`:
 
@@ -60,28 +60,48 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public record AuthResponse(string Token, UserDto User);
   ```
 
-## Keep feature-flag keys explicit and named, with a dedicated model for persisted flag data.
+## Represent fixed domain values and identifiers as named constants rather than scattering literals.
 
-- `backend/src/GymShop.Api/Domain/FeatureFlag.cs`:
-
-  ```
-  public class FeatureFlag
-  ```
-
-- `backend/src/GymShop.Api/Domain/FeatureFlag.cs`:
+- `backend/src/GymShop.Api/Endpoints/CartEndpoints.cs`:
 
   ```
-  public string Key { get; set; } = "";
-  ```
-
-- `backend/src/GymShop.Api/Services/BugFlags.cs`:
-
-  ```
-  public static class Bug
+  private const int MaxPerLine = 10;
   ```
 
 - `backend/src/GymShop.Api/Services/BugFlags.cs`:
 
   ```
   public const string CartTotalWrong = "cart_total_wrong";
+  ```
+
+- `backend/src/GymShop.Api/Services/PricingService.cs`:
+
+  ```
+  public const decimal FreeShippingThreshold = 100m;
+  ```
+
+- `backend/src/GymShop.Api/Services/TokenService.cs`:
+
+  ```
+  public const string Issuer = "gymshop-api";
+  ```
+
+## Use primary constructors to declare dependencies on services and configuration where appropriate.
+
+- `backend/src/GymShop.Api/Chat/ChatService.cs`:
+
+  ```
+  public class ChatService(
+  ```
+
+- `backend/src/GymShop.Api/Services/PricingService.cs`:
+
+  ```
+  public class PricingService(AppDbContext db, BugFlags flags)
+  ```
+
+- `backend/src/GymShop.Api/Services/TokenService.cs`:
+
+  ```
+  public class TokenService(IConfiguration config)
   ```

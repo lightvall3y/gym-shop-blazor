@@ -2,7 +2,7 @@
 
 Conventions backed by **≥2** real, verbatim code examples. Anything with fewer is omitted below.
 
-## Group API routes by feature in static endpoint classes and expose route registration through Map extension methods.
+## Define related REST routes in static endpoint classes and expose their registration through mapping extension methods.
 
 - `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
 
@@ -40,19 +40,7 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public static void MapCatalog(this IEndpointRouteBuilder app)
   ```
 
-- `backend/src/GymShop.Api/Endpoints/OrderEndpoints.cs`:
-
-  ```
-  public static class OrderEndpoints
-  ```
-
-- `backend/src/GymShop.Api/Endpoints/OrderEndpoints.cs`:
-
-  ```
-  public static void MapOrders(this IEndpointRouteBuilder app)
-  ```
-
-## Represent lightweight transport and event data with C# records.
+## Use records for compact API data-transfer types and chat event payloads.
 
 - `backend/src/GymShop.Api/Chat/ChatService.cs`:
 
@@ -72,28 +60,48 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public record AuthResponse(string Token, UserDto User);
   ```
 
-## Keep shared policy text and named feature-flag values in static classes as constants.
+## Keep database schema changes represented by EF Core migrations and the database context.
 
-- `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
-
-  ```
-  public static class StorePolicy
-  ```
-
-- `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
+- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
 
   ```
-  public const string Returns =
+  public class AppDbContext(DbContextOptions<AppDbContext> options)
   ```
 
-- `backend/src/GymShop.Api/Services/BugFlags.cs`:
+- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
 
   ```
-  public static class Bug
+  public DbSet<Category> Categories => Set<Category>();
   ```
 
-- `backend/src/GymShop.Api/Services/BugFlags.cs`:
+- `backend/src/GymShop.Api/Data/Migrations/20261127124616_InitialCreate.cs`:
 
   ```
-  public const string CartTotalWrong = "cart_total_wrong";
+  public partial class InitialCreate : Migration
+  ```
+
+- `backend/src/GymShop.Api/Data/Migrations/20261127133957_AddFeatureFlags.cs`:
+
+  ```
+  public partial class AddFeatureFlags : Migration
+  ```
+
+## Keep deterministic seed setup and stable ID generation centralized rather than scattering seeded identifiers.
+
+- `backend/src/GymShop.Api/Data/Seeder.cs`:
+
+  ```
+  public static class Seeder
+  ```
+
+- `backend/src/GymShop.Api/Services/Ids.cs`:
+
+  ```
+  public static class Ids
+  ```
+
+- `backend/src/GymShop.Api/Services/Ids.cs`:
+
+  ```
+  public static Guid From(string key) => new(MD5.HashData(Encoding.UTF8.GetBytes(key)));
   ```

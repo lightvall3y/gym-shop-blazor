@@ -1,15 +1,15 @@
 # Architecture
 
-GymShop is a storefront system with a Blazor web application backed by an ASP.NET Core REST and SSE API. The backend manages authentication, catalog, cart pricing, orders, bug flags, and Gia chatbot sessions, using EF Core with PostgreSQL and the Anthropic Messages API. Playwright end-to-end tests and Node.js utility scripts verify store workflows and provide an offline mock for chatbot testing.
+Gym Shop is split into an ASP.NET Core REST/SSE backend, a Blazor storefront, and supporting test utilities. The storefront communicates with the backend through a typed API client; Playwright E2E tests and Node scripts exercise the application and its AI chat integration.
 
 ## Modules
 
 | module | summary | AI |
 | --- | --- | --- |
-| `backend/src` | ASP.NET Core API providing store, admin, authentication, and streaming Gia chatbot services, backed by EF Core and PostgreSQL. | [AI] |
-| `web/GymShop.Web` | Blazor Interactive Server storefront handling browsing, accounts, cart and orders, and the Gia chat interface. | [AI] |
-| `e2e` | Playwright end-to-end suites validating store workflows, deliberate bug flags, and chatbot behavior. | [AI] |
-| `scripts` | Node.js utilities for backend HTTP smoke testing and mocking Anthropic's streaming Messages API. | [AI] |
+| `backend/src` | ASP.NET Core API for identity, catalog, carts, orders, database setup, bug flags, and streamed AI customer support. | [AI] |
+| `web/GymShop.Web` | Blazor storefront for shopping and account flows, with typed backend access and an interactive AI chat widget. | [AI] |
+| `e2e` | Playwright tests for shopping journeys, deliberate bug toggles, authentication, and chat behavior. | [AI] |
+| `scripts` | Node utilities that mock Anthropic streaming/tool calls and run API smoke tests. | [AI] |
 
 ## Module dependencies
 

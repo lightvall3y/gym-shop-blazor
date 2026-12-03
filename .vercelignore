@@ -1,0 +1,7 @@
+# The web project's root is the repo root: only upload what its Docker build needs (web/ + Dockerfile.vercel).
+backend
+e2e
+scripts
+tools
+.git
+.env*

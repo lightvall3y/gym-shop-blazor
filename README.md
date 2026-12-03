@@ -128,4 +128,37 @@ Differences from the Next.js version that matter when deploying:
 - Blazor Server needs a **WebSocket** and, with more than one web instance, **sticky sessions** (a circuit lives on one instance).
 - The login cookie is encrypted with ASP.NET Data Protection keys that live inside the container by default. Restarting the web container
   signs everyone out; several instances need a shared key ring (`PersistKeysTo...`).
-- The Vercel setup of the original (native Next.js build, scale-to-zero) does not carry over; this repo has no Vercel configuration.
+
+### Vercel (container runtime)
+
+Following Vercel's guide for ASP.NET on Vercel with Docker, as two projects in the same team plus a Neon Postgres:
+
+| Project | What | Root directory | URL |
+|---|---|---|---|
+| `gym-shop-blazor-web` | Blazor app, built from `Dockerfile.vercel` (a copy of `web/Dockerfile`) | repo root | https://gym-shop-blazor-web.vercel.app |
+| `gym-shop-blazor-api` | C# API, built from `backend/Dockerfile` | `backend` | https://gym-shop-blazor-api.vercel.app |
+| `gym-shop-blazor-db` | Neon Postgres (Vercel Marketplace), connected to the API project | | |
+
+Both projects need the framework preset **Container** (`vercel project update --framework container --yes`); without it the deploy
+says "Ready" but every URL returns Vercel's 404. Env vars: web has `API_URL`, `COOKIE_SECURE=true`, `PORT=8080`; the API has `PORT=8080`,
+`SEED_ON_START=false`, `JWT_SECRET`, `ADMIN_API_KEY` and the Neon variables. Generate your own secrets; never commit them.
+
+```bash
+# first time only: migrate + seed the database (the API doesn't do it on start on Vercel)
+cd backend && vercel env pull /tmp/prod.env --environment production --yes
+docker build -t gym-shop-api . && docker run --rm -e MIGRATE_ONLY=true \
+  -e DATABASE_URL="$(grep ^DATABASE_URL_UNPOOLED= /tmp/prod.env | cut -d= -f2- | tr -d '"')" gym-shop-api
+rm /tmp/prod.env
+
+vercel deploy --prod --yes                 # in backend/  -> API
+cd .. && vercel deploy --prod --yes        # in repo root -> web (uses Dockerfile.vercel + .vercelignore)
+```
+
+Keep `Dockerfile.vercel` identical to `web/Dockerfile` when you change one. Check a deployment with
+`node scripts/smoke-api.mjs <api-url> <admin-key>` and
+`WEB_URL=... API_URL=... ADMIN_API_KEY=... npx playwright test` in `e2e/` (both reset that database).
+
+What was verified on Vercel: all browser tests pass; the browser connects over WebSockets; Vercel cuts a connection after about
+5 minutes and Blazor reconnects by itself, and an idle page still worked afterwards (tested with one visitor).
+Not verified: many concurrent visitors. Without sticky sessions, a reconnect that lands on a different instance loses the visitor's
+circuit (cart in `localStorage` and a signed-in session survive, an open chat conversation does not). The first request after a quiet period is slower (scale to zero).

@@ -2,24 +2,12 @@
 
 Conventions backed by **≥2** real, verbatim code examples. Anything with fewer is omitted below.
 
-## Define related REST routes in static endpoint classes and expose their registration through mapping extension methods.
-
-- `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
-
-  ```
-  public static class AdminEndpoints
-  ```
+## Keep API route definitions organized by feature in static endpoint classes, and expose route registration through Map... extension methods.
 
 - `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
 
   ```
   public static void MapAdmin(this IEndpointRouteBuilder app)
-  ```
-
-- `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
-
-  ```
-  public static class AuthEndpoints
   ```
 
 - `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
@@ -31,16 +19,16 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
 - `backend/src/GymShop.Api/Endpoints/CatalogEndpoints.cs`:
 
   ```
-  public static class CatalogEndpoints
-  ```
-
-- `backend/src/GymShop.Api/Endpoints/CatalogEndpoints.cs`:
-
-  ```
   public static void MapCatalog(this IEndpointRouteBuilder app)
   ```
 
-## Use records for compact API data-transfer types and chat event payloads.
+- `backend/src/GymShop.Api/Endpoints/OrderEndpoints.cs`:
+
+  ```
+  public static void MapOrders(this IEndpointRouteBuilder app)
+  ```
+
+## Represent compact API, chat-event, and authentication data contracts with records.
 
 - `backend/src/GymShop.Api/Chat/ChatService.cs`:
 
@@ -60,48 +48,48 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public record AuthResponse(string Token, UserDto User);
   ```
 
-## Keep database schema changes represented by EF Core migrations and the database context.
+## Put reusable policy and feature-flag values in named static classes and constants rather than scattering their definitions.
 
-- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
-
-  ```
-  public class AppDbContext(DbContextOptions<AppDbContext> options)
-  ```
-
-- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
+- `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
 
   ```
-  public DbSet<Category> Categories => Set<Category>();
+  public static class StorePolicy
   ```
 
-- `backend/src/GymShop.Api/Data/Migrations/20261127124616_InitialCreate.cs`:
+- `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
 
   ```
-  public partial class InitialCreate : Migration
+  public const string Returns =
   ```
 
-- `backend/src/GymShop.Api/Data/Migrations/20261127133957_AddFeatureFlags.cs`:
+- `backend/src/GymShop.Api/Services/BugFlags.cs`:
 
   ```
-  public partial class AddFeatureFlags : Migration
+  public static class Bug
   ```
 
-## Keep deterministic seed setup and stable ID generation centralized rather than scattering seeded identifiers.
-
-- `backend/src/GymShop.Api/Data/Seeder.cs`:
+- `backend/src/GymShop.Api/Services/BugFlags.cs`:
 
   ```
-  public static class Seeder
+  public const string CartTotalWrong = "cart_total_wrong";
   ```
 
-- `backend/src/GymShop.Api/Services/Ids.cs`:
+## Use named constants for business rules and service-wide identifiers or thresholds.
+
+- `backend/src/GymShop.Api/Endpoints/CartEndpoints.cs`:
 
   ```
-  public static class Ids
+  private const int MaxPerLine = 10;
   ```
 
-- `backend/src/GymShop.Api/Services/Ids.cs`:
+- `backend/src/GymShop.Api/Services/PricingService.cs`:
 
   ```
-  public static Guid From(string key) => new(MD5.HashData(Encoding.UTF8.GetBytes(key)));
+  public const decimal FreeShippingThreshold = 100m;
+  ```
+
+- `backend/src/GymShop.Api/Services/TokenService.cs`:
+
+  ```
+  public const string Issuer = "gymshop-api";
   ```

@@ -2,7 +2,13 @@
 
 Conventions backed by **≥2** real, verbatim code examples. Anything with fewer is omitted below.
 
-## Keep API route definitions organized by feature in static endpoint classes, and expose route registration through Map... extension methods.
+## Organize API endpoint groups as static endpoint classes and expose their route mapping through endpoint-mapping methods.
+
+- `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
+
+  ```
+  public static class AdminEndpoints
+  ```
 
 - `backend/src/GymShop.Api/Admin/AdminEndpoints.cs`:
 
@@ -13,22 +19,42 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
 - `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
 
   ```
+  public static class AuthEndpoints
+  ```
+
+- `backend/src/GymShop.Api/Endpoints/AuthEndpoints.cs`:
+
+  ```
   public static void MapAuth(this IEndpointRouteBuilder app)
   ```
 
-- `backend/src/GymShop.Api/Endpoints/CatalogEndpoints.cs`:
+## Represent persisted data through the EF Core context and its entity sets, with schema changes maintained as migrations.
+
+- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
 
   ```
-  public static void MapCatalog(this IEndpointRouteBuilder app)
+  public class AppDbContext(DbContextOptions<AppDbContext> options)
   ```
 
-- `backend/src/GymShop.Api/Endpoints/OrderEndpoints.cs`:
+- `backend/src/GymShop.Api/Data/AppDbContext.cs`:
 
   ```
-  public static void MapOrders(this IEndpointRouteBuilder app)
+  public DbSet<Category> Categories => Set<Category>();
   ```
 
-## Represent compact API, chat-event, and authentication data contracts with records.
+- `backend/src/GymShop.Api/Data/Migrations/20261127124616_InitialCreate.cs`:
+
+  ```
+  public partial class InitialCreate : Migration
+  ```
+
+- `backend/src/GymShop.Api/Data/Migrations/20261127133957_AddFeatureFlags.cs`:
+
+  ```
+  public partial class AddFeatureFlags : Migration
+  ```
+
+## Use records for compact data contracts such as chat events and user or authentication responses.
 
 - `backend/src/GymShop.Api/Chat/ChatService.cs`:
 
@@ -48,7 +74,7 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
   public record AuthResponse(string Token, UserDto User);
   ```
 
-## Put reusable policy and feature-flag values in named static classes and constants rather than scattering their definitions.
+## Keep shared policy text and bug-flag identifiers in static holders with named constants.
 
 - `backend/src/GymShop.Api/Chat/StorePolicy.cs`:
 
@@ -72,24 +98,4 @@ Conventions backed by **≥2** real, verbatim code examples. Anything with fewer
 
   ```
   public const string CartTotalWrong = "cart_total_wrong";
-  ```
-
-## Use named constants for business rules and service-wide identifiers or thresholds.
-
-- `backend/src/GymShop.Api/Endpoints/CartEndpoints.cs`:
-
-  ```
-  private const int MaxPerLine = 10;
-  ```
-
-- `backend/src/GymShop.Api/Services/PricingService.cs`:
-
-  ```
-  public const decimal FreeShippingThreshold = 100m;
-  ```
-
-- `backend/src/GymShop.Api/Services/TokenService.cs`:
-
-  ```
-  public const string Issuer = "gymshop-api";
   ```

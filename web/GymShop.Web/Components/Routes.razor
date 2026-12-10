@@ -1,7 +1,38 @@
 @* @uxid web/GymShop.Web/Components/Routes.razor::Routes *@
-<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+@if (IsInteractive)
+{
+    <SiteHeader />
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
-</Router>
+        </Router>
+    </main>
+    <footer class="border-t border-zinc-200 bg-white">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-zinc-500">
+            <p>© Gym Shop. Demo store used for testing: nothing is real and nothing ships.</p>
+            <p>
+                <a href="/products" class="hover:underline">Shop</a>
+                · Free shipping over €100 · 30-day returns
+            </p>
+        </div>
+    </footer>
+    <ChatWidget />
+}
+else
+{
+    <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+    </Router>
+}
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private bool IsInteractive => HttpContext?.AcceptsInteractiveRouting() ?? false;
+}

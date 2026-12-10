@@ -17,10 +17,12 @@
     Render modes. Almost every page runs as Interactive Server (a SignalR circuit) with prerendering OFF, so a button
     only exists once it works (no clicks lost before the circuit connects). /account is the exception: it is marked
     [ExcludeFromInteractiveRouting] and renders as plain static SSR, because login/register/logout must set a cookie
-    on a real HTTP response. The header and the chat widget sit outside <Routes> as their own interactive root
-    components, so they work on that static page too and keep their state while you navigate between interactive pages.
+    on a real HTTP response. On interactive routes, SiteHeader and ChatWidget run inside the Routes interactive root;
+    for static /account, they render as standalone interactive root components.
 *@
 <body class="flex min-h-screen flex-col">
+    @if (!HttpContext.AcceptsInteractiveRouting())
+    {
     <SiteHeader @rendermode="Interactive" />
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Routes @rendermode="PageRenderMode" />
@@ -35,6 +37,11 @@
         </div>
     </footer>
     <ChatWidget @rendermode="Interactive" />
+    }
+    else
+    {
+        <Routes @rendermode="PageRenderMode" />
+    }
     <ReconnectModal />
     <script src="@Assets["app.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>

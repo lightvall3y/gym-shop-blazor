@@ -2,27 +2,25 @@
 
 _Each USP is sourced to a business document (verbatim) and mapped to the components that deliver it._
 
-## AI-powered Gia chatbot
+## Blazor-based test storefront
 
-The simulated storefront includes an AI-powered Gia chatbot that replies in the chat widget; the sources do not specify what assistance it is meant to provide.
+Gym Shop (Blazor) provides a simulated store, backend API, seed data, and toggleable deliberate bugs as a test target for Eva.
 
 - **Sources:**
-  - `About_the_organisation.md`: "AI powers the store’s Gia chatbot, which replies in the chat widget."
-  - `About_the_organisation.md`: "The text does not specify what assistance it is meant to provide."
-- **Not in the sources:** The quotes do not say the storefront is simulated.
-- **Delivered by:**
-  - `web/GymShop.Web/Components/Shared/ChatWidget.razor::ChatWidget`, matched on name "widget" in ChatWidget; name "chat" in ChatWidget
+  - `About_the_organisation.md`: "Gym Shop (Blazor) is a dummy online store for gym clothes, shoes, and accessories with a Blazor (C#) frontend instead of Next.js/React, built as a test target for Eva. It provides a simulated storefront, backend API, seed data, and toggleable deliberate bugs without real payments, emails, or shipping."
+  - `About_the_organisation.md`: "It provides a simulated storefront, backend API, seed data, and toggleable deliberate bugs without real payments, emails, or shipping."
+- **Delivered by:** _no linked components_
 
 ## Coverage
 
-- **Statements linked to code:** 1 of 2 · rule: 0/1 · usp: 1/1
-- **Artifacts reached from the business:** 1 of 165 linkable artifacts in the scan
+- **Statements linked to code:** 0 of 2 · rule: 0/1 · usp: 0/1
+- **Artifacts reached from the business:** 0 of 165 linkable artifacts in the scan
 - **How the links were made:** candidates from names, paths, routes and endpoints in your own code, confirmed by the model.
 
 ### Reach by area
 
 - Gym Shop.Api: 0 of 82
-- Gym Shop.Web: 1 of 54
+- Gym Shop.Web: 0 of 54
 - Scripts: 0 of 9
 - E2e: 0 of 8
 - Account: 0 of 2
@@ -32,10 +30,12 @@ The simulated storefront includes an AI-powered Gia chatbot that replies in the 
 - Product Detail: 0 of 2
 - Products: 0 of 2
 
-### Linked to nothing (1)
+### Linked to nothing (2)
 
-- **rule** The storefront is simulated: it does not process real payments or emails, and nothing is shipped.: 2 candidate(s) were offered and the model confirmed none of them.
+- **usp** Blazor-based test storefront: 4 candidate(s) were offered and the model confirmed none of them.
+- **rule** The store does not provide real payments, emails, or shipping.: 4 candidate(s) were offered and the model confirmed none of them.
 
 ## Gaps
 
-_None. All material was sourced._
+- ⚠️ Rule "Admin endpoints are unreachable from browsers.…" was dropped: no grounded source.
+- ⚠️ USP "Compatible with the original browser tests" was dropped: its cited sources do not say it. The quotes do not say the app keeps every data-testid or that the original Playwright tests run unchanged.
